@@ -141,17 +141,22 @@ typedef struct LWT_EDGERING_ARRAY_T {
 
 /* WARNING: use of 'j' is intentional, not to clash with
  * 'i' used in LWT_EDGERING_CLEAN */
-#define LWT_EDGERING_ARRAY_CLEAN(a) { \
-  int j; for (j=0; j<(a)->size; ++j) { \
-    LWT_EDGERING_CLEAN((a)->rings[j]); \
-    lwfree((a)->rings[j]); \
-  } \
-  if ( (a)->capacity ) lwfree((a)->rings); \
-  if ( (a)->tree ) { \
-    GEOSSTRtree_destroy( (a)->tree ); \
-    (a)->tree = NULL; \
-  } \
-}
+#define LWT_EDGERING_ARRAY_CLEAN(a) \
+	{ \
+		int j; \
+		for (j = 0; j < (a)->size; ++j) \
+		{ \
+			LWT_EDGERING_CLEAN((a)->rings[j]); \
+			lwfree((a)->rings[j]); \
+		} \
+		if ((a)->capacity) \
+			lwfree((a)->rings); \
+		if ((a)->tree) \
+		{ \
+			GEOSSTRtree_destroy((a)->tree); \
+			(a)->tree = NULL; \
+		} \
+	}
 
 #define LWT_EDGERING_ARRAY_PUSH(a, r) { \
   if ( (a)->size + 1 > (a)->capacity ) { \
