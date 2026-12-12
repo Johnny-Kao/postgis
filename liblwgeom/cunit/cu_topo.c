@@ -1513,6 +1513,15 @@ test_lwt_AddLine_max_edges_resplit(void)
 	lwline_free(l3);
 }
 
+static LWT_ELEMID
+me_add_owned_point(LWT_TOPOLOGY *topo, LWT_ELEMID face, double x, double y)
+{
+	LWPOINT *pt = lwpoint_make2d(SRID_UNKNOWN, x, y);
+	LWT_ELEMID id = lwt_AddIsoNode(topo, face, pt, 1);
+	lwpoint_free(pt);
+	return id;
+}
+
 static void
 test_lwt_AddFaceSplit_ring_index(void)
 {
@@ -1528,12 +1537,12 @@ test_lwt_AddFaceSplit_ring_index(void)
 	 */
 	me_setup_topo(&cb, &iface, &ctx, &be_topo, &topo, true);
 	{
-		LWT_ELEMID n0 = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, 0.0, 0.0), 1);
-		LWT_ELEMID n1 = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, 5.0, 0.0), 1);
-		LWT_ELEMID n2 = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, 10.0, 0.0), 1);
-		LWT_ELEMID n3 = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, 10.0, 10.0), 1);
-		LWT_ELEMID n4 = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, 5.0, 10.0), 1);
-		LWT_ELEMID n5 = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, 0.0, 10.0), 1);
+		LWT_ELEMID n0 = me_add_owned_point(&topo, 0, 0.0, 0.0);
+		LWT_ELEMID n1 = me_add_owned_point(&topo, 0, 5.0, 0.0);
+		LWT_ELEMID n2 = me_add_owned_point(&topo, 0, 10.0, 0.0);
+		LWT_ELEMID n3 = me_add_owned_point(&topo, 0, 10.0, 10.0);
+		LWT_ELEMID n4 = me_add_owned_point(&topo, 0, 5.0, 10.0);
+		LWT_ELEMID n5 = me_add_owned_point(&topo, 0, 0.0, 10.0);
 		LWLINE *segs[6];
 		LWT_ELEMID nids[6] = {n0, n1, n2, n3, n4, n5};
 		double xs[6] = {0.0, 5.0, 10.0, 10.0, 5.0, 0.0};
@@ -1549,7 +1558,7 @@ test_lwt_AddFaceSplit_ring_index(void)
 		CU_ASSERT_EQUAL(ctx.nfaces, 2); /* universe 0 + face 1 */
 
 		/* Dangling excursion edge inside face 1 */
-		LWT_ELEMID n_tip = lwt_AddIsoNode(&topo, 1, lwpoint_make2d(SRID_UNKNOWN, 2.0, 5.0), 1);
+		LWT_ELEMID n_tip = me_add_owned_point(&topo, 1, 2.0, 5.0);
 		LWLINE *dang = me_make_seg(0.0, 0.0, 2.0, 5.0);
 		LWT_ELEMID dang_eid = lwt_AddEdgeModFace(&topo, n0, n_tip, dang, 1);
 		lwline_free(dang);
@@ -1558,8 +1567,8 @@ test_lwt_AddFaceSplit_ring_index(void)
 		CU_ASSERT_EQUAL(ctx.edges[dang_eid - 1].face_right, 1);
 
 		/* Isolated nodes: one on left half (moves to face 2), one on right half (stays face 1) */
-		LWT_ELEMID iso_left = lwt_AddIsoNode(&topo, 1, lwpoint_make2d(SRID_UNKNOWN, 3.0, 8.0), 1);
-		LWT_ELEMID iso_right = lwt_AddIsoNode(&topo, 1, lwpoint_make2d(SRID_UNKNOWN, 8.0, 8.0), 1);
+		LWT_ELEMID iso_left = me_add_owned_point(&topo, 1, 3.0, 8.0);
+		LWT_ELEMID iso_right = me_add_owned_point(&topo, 1, 8.0, 8.0);
 
 		/* Split face 1 with chord (5, 0) -> (5, 10) */
 		LWLINE *chord = me_make_seg(5.0, 0.0, 5.0, 10.0);
@@ -1612,7 +1621,7 @@ test_lwt_AddFaceSplit_ring_index(void)
 	{
 		const uint32_t n_top = 250;
 		const uint32_t n_bot = 248;
-		LWT_ELEMID first = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, 0.0, 0.0), 1);
+		LWT_ELEMID first = me_add_owned_point(&topo, 0, 0.0, 0.0);
 		LWT_ELEMID prev = first;
 		LWT_ELEMID mid_top = -1;
 		LWT_ELEMID mid_bot = -1;
@@ -1622,7 +1631,7 @@ test_lwt_AddFaceSplit_ring_index(void)
 		for (uint32_t i = 1; i <= n_top; ++i)
 		{
 			double x = (double)i;
-			LWT_ELEMID cur = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, x, 0.0), 1);
+			LWT_ELEMID cur = me_add_owned_point(&topo, 0, x, 0.0);
 			LWLINE *seg = me_make_seg(xprev, yprev, x, 0.0);
 			CU_ASSERT_TRUE_FATAL(lwt_AddEdgeModFace(&topo, prev, cur, seg, 1) > 0);
 			lwline_free(seg);
@@ -1632,7 +1641,7 @@ test_lwt_AddFaceSplit_ring_index(void)
 			xprev = x;
 		}
 		{
-			LWT_ELEMID cur = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, (double)n_top, 10.0), 1);
+			LWT_ELEMID cur = me_add_owned_point(&topo, 0, (double)n_top, 10.0);
 			LWLINE *seg = me_make_seg(xprev, 0.0, (double)n_top, 10.0);
 			CU_ASSERT_TRUE_FATAL(lwt_AddEdgeModFace(&topo, prev, cur, seg, 1) > 0);
 			lwline_free(seg);
@@ -1643,7 +1652,7 @@ test_lwt_AddFaceSplit_ring_index(void)
 		for (uint32_t i = 1; i <= n_bot; ++i)
 		{
 			double x = (double)n_top * (1.0 - (double)i / (double)n_bot);
-			LWT_ELEMID cur = lwt_AddIsoNode(&topo, 0, lwpoint_make2d(SRID_UNKNOWN, x, 10.0), 1);
+			LWT_ELEMID cur = me_add_owned_point(&topo, 0, x, 10.0);
 			LWLINE *seg = me_make_seg(xprev, yprev, x, 10.0);
 			CU_ASSERT_TRUE_FATAL(lwt_AddEdgeModFace(&topo, prev, cur, seg, 1) > 0);
 			lwline_free(seg);
@@ -1832,11 +1841,11 @@ test_lwt_AddLine_many_parallel_edges(void)
 	{
 		double x = (double)i;
 		LWLINE *seg = me_make_seg(x, -5.0, x, 5.0);
-		LWT_ELEMID n1 = lwt_AddIsoNode(&topo_fwd, 0, lwpoint_make2d(SRID_UNKNOWN, x, -5.0), 1);
-		LWT_ELEMID n2 = lwt_AddIsoNode(&topo_fwd, 0, lwpoint_make2d(SRID_UNKNOWN, x, 5.0), 1);
+		LWT_ELEMID n1 = me_add_owned_point(&topo_fwd, 0, x, -5.0);
+		LWT_ELEMID n2 = me_add_owned_point(&topo_fwd, 0, x, 5.0);
 		CU_ASSERT_TRUE_FATAL(lwt_AddEdgeModFace(&topo_fwd, n1, n2, seg, 1) > 0);
-		n1 = lwt_AddIsoNode(&topo_rev, 0, lwpoint_make2d(SRID_UNKNOWN, x, -5.0), 1);
-		n2 = lwt_AddIsoNode(&topo_rev, 0, lwpoint_make2d(SRID_UNKNOWN, x, 5.0), 1);
+		n1 = me_add_owned_point(&topo_rev, 0, x, -5.0);
+		n2 = me_add_owned_point(&topo_rev, 0, x, 5.0);
 		CU_ASSERT_TRUE_FATAL(lwt_AddEdgeModFace(&topo_rev, n1, n2, seg, 1) > 0);
 		lwline_free(seg);
 	}
