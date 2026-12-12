@@ -144,6 +144,7 @@ typedef struct LWT_EDGERING_ARRAY_T {
 #define LWT_EDGERING_ARRAY_CLEAN(a) { \
   int j; for (j=0; j<(a)->size; ++j) { \
     LWT_EDGERING_CLEAN((a)->rings[j]); \
+    lwfree((a)->rings[j]); \
   } \
   if ( (a)->capacity ) lwfree((a)->rings); \
   if ( (a)->tree ) { \

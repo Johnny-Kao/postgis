@@ -4997,13 +4997,13 @@ _lwt_AddEdge(LWT_TOPOLOGY *topo,
 			}
 		}
 
-		if (num_nodes)
-			_lwt_release_nodes(endpoints, num_nodes);
-
-		if (_lwt_CheckEdgeCrossing(topo, start_node, end_node, geom, 0))
-			return -1;
-
 	} /* ! skipChecks */
+
+	if (num_nodes)
+		_lwt_release_nodes(endpoints, num_nodes);
+
+	if (!skipChecks && _lwt_CheckEdgeCrossing(topo, start_node, end_node, geom, 0))
+		return -1;
 
 	/*
 	 * All checks passed, time to prepare the new edge
@@ -14454,6 +14454,9 @@ _lwt_AddLine(LWT_TOPOLOGY *topo,
 		}
 	}
 
+	/* Newly allocated edge endpoints follow the borrowed nearby geometries. */
+	const int first_owned_endpoint = nearbyindex;
+
 	/* 2.4. Split by pre-existing nodes
 	 *
 	 * Pre-existing nodes are isolated nodes AND endpoints
@@ -14488,6 +14491,9 @@ _lwt_AddLine(LWT_TOPOLOGY *topo,
 		/* will not release the geoms array */
 		lwcollection_release(col);
 	}
+	/* Free only the endpoints created above, not the borrowed geometries. */
+	for (int ei = first_owned_endpoint; ei < nearbyindex; ei++)
+		lwgeom_free(state.nearby[ei]);
 
 	if (state.snapped_edges)
 	{
@@ -14510,7 +14516,6 @@ _lwt_AddLine(LWT_TOPOLOGY *topo,
 
 	LWDEBUG(1, "Freeing up nearby elements");
 
-	/* TODO: free up endpoints of nearbyedges */
 	_lwt_CleanupAddLineState(&state, NULL);
 
 	LWDEBUGG(2, noded, "Finally-noded");
